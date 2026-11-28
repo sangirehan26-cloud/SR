@@ -1,0 +1,40 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zip ko kholo (agar project zip ki shakal mein upload hua ho)
+        run: |
+          if ! find . -name settings.gradle.kts -not -path './.git/*' | grep -q .; then
+            for z in *.zip; do unzip -oq "$z"; done
+          fi
+          find . -name settings.gradle.kts -not -path './.git/*'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+          cache-disabled: true
+
+      - name: APK banao
+        run: |
+          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)")
+          echo "Project folder: $DIR"
+          cd "$DIR"
+          gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenRec-APK
+          path: "**/app-debug.apk"
+          if-no-files-found: error
+          
